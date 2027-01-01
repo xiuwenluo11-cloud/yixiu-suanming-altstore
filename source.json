@@ -1,0 +1,33 @@
+{
+  "name": "一休算命",
+  "identifier": "com.xiuwenluo.yixiusuanming",
+  "subtitle": "排盘与拍照观相",
+  "description": "一休算命的 SideStore / AltStore 源。",
+  "iconURL": "https://raw.githubusercontent.com/xiuwenluo11-cloud/yixiu-suanming-altstore/main/icon.png",
+  "apps": [
+    {
+      "name": "一休算命",
+      "bundleIdentifier": "com.xiuwenluo.yixiusuanming",
+      "developerName": "一休算命",
+      "subtitle": "八字、紫微、周易、风水与拍照观相",
+      "localizedDescription": "在 iPhone 上排盘、起卦，并用相机对照面相、手相和痣相。照片默认只在本机处理。",
+      "iconURL": "https://raw.githubusercontent.com/xiuwenluo11-cloud/yixiu-suanming-altstore/main/icon.png",
+      "version": "1.0",
+      "versionDate": "2027-01-01",
+      "size": 23458865,
+      "downloadURL": "https://github.com/xiuwenluo11-cloud/yixiu-suanming-altstore/releases/latest/download/YixiuSuanming.ipa",
+      "versions": [
+        {
+          "version": "1.0",
+          "buildVersion": "1",
+          "date": "2027-01-01",
+          "localizedDescription": "首个可安装版本。",
+          "downloadURL": "https://github.com/xiuwenluo11-cloud/yixiu-suanming-altstore/releases/latest/download/YixiuSuanming.ipa",
+          "size": 23458865,
+          "minOSVersion": "17.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}
