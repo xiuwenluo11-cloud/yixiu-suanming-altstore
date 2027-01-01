@@ -1,7 +1,7 @@
 {
   "name": "一休算命",
   "identifier": "com.xiuwenluo.yixiusuanming",
-  "subtitle": "排盘与拍照观相",
+  "subtitle": "罗盘、求签与拍照观相",
   "description": "一休算命的 SideStore / AltStore 源。",
   "iconURL": "https://raw.githubusercontent.com/xiuwenluo11-cloud/yixiu-suanming-altstore/main/icon.png",
   "apps": [
@@ -9,14 +9,23 @@
       "name": "一休算命",
       "bundleIdentifier": "com.xiuwenluo.yixiusuanming",
       "developerName": "一休算命",
-      "subtitle": "八字、紫微、周易、风水与拍照观相",
+      "subtitle": "罗盘、求签、拍照观相与知识库",
       "localizedDescription": "在 iPhone 上排盘、起卦，并用相机对照面相、手相和痣相。照片默认只在本机处理。",
       "iconURL": "https://raw.githubusercontent.com/xiuwenluo11-cloud/yixiu-suanming-altstore/main/icon.png",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "versionDate": "2027-01-01",
-      "size": 23464136,
-      "downloadURL": "https://github.com/xiuwenluo11-cloud/yixiu-suanming-altstore/releases/download/v1.0.1/YixiuSuanming.ipa",
+      "size": 24529101,
+      "downloadURL": "https://github.com/xiuwenluo11-cloud/yixiu-suanming-altstore/releases/download/v1.0.2/YixiuSuanming.ipa",
       "versions": [
+        {
+          "version": "1.0.2",
+          "buildVersion": "3",
+          "date": "2027-01-01",
+          "localizedDescription": "求签页（签筒、编号竹签、掷筊杯、观音灵签一百签）、拍照观相与知识库全新设计，右侧四个铜章导航，知识库精致插画与手相面相详情，求签音效。首页罗盘暂用平面版，3D 罗盘将在 1.0.3 更新。",
+          "downloadURL": "https://github.com/xiuwenluo11-cloud/yixiu-suanming-altstore/releases/download/v1.0.2/YixiuSuanming.ipa",
+          "size": 24529101,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.0.1",
           "buildVersion": "2",
