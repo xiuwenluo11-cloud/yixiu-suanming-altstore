@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=466, initial-scale=1.0" />
+<title>一休算命 · 拍照观相</title>
+<link rel="stylesheet" href="common.css" />
+<style>
+  .main-col {
+    position: absolute;
+    left: 20px;
+    width: 346px;
+    top: 24px;
+    z-index: 12;
+  }
+  .page-header {
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .page-title {
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: 2px;
+  }
+
+  /* Two large capture cards */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .hero-card {
+    height: 168px;
+    padding: 10px 10px 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .hero-photo-frame {
+    width: 100%;
+    height: 96px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1.3px solid #C49E58;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 0 8px rgba(0, 0, 0, 0.35);
+    background: #1B120B;
+  }
+  .hero-photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    display: block;
+    filter: brightness(1.06) contrast(1.04);
+  }
+  .hero-title {
+    margin-top: 8px;
+    font-size: 23px;
+    line-height: 27px;
+    letter-spacing: 1.5px;
+  }
+  .hero-sub {
+    margin-top: 3px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #D6BC88;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    letter-spacing: 0.3px;
+  }
+
+  .privacy-hint {
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #D6BC88;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.78);
+    margin-bottom: 14px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Section divider */
+  .section-div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 13px;
+  }
+  .section-div .line {
+    flex: 1;
+    max-width: 78px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(186, 146, 80, 0.15), rgba(206, 166, 94, 0.9));
+  }
+  .section-div .line.right {
+    background: linear-gradient(90deg, rgba(206, 166, 94, 0.9), rgba(186, 146, 80, 0.15));
+  }
+  .section-label {
+    font-size: 15.5px;
+    line-height: 20px;
+    letter-spacing: 1.5px;
+  }
+
+  /* 3-column tool plaques */
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px 11px;
+  }
+  .tool-card {
+    height: 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px;
+  }
+  .tool-card.span-2 {
+    grid-column: span 2;
+  }
+  .tool-title {
+    font-size: 19.5px;
+    line-height: 23px;
+    letter-spacing: 1.2px;
+  }
+  .tool-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #D6BC88;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    letter-spacing: 0.4px;
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="main-col">
+    <div class="page-header">
+      <span class="gold-text page-title" data-text="拍照观相">拍照观相</span>
+    </div>
+
+    <div class="hero-grid">
+      <div class="plaque hero-card">
+        <div class="hero-photo-frame">
+          <img src="../../refs/art/face-photo.jpg" alt="拍面相" />
+        </div>
+        <span class="gold-text thin-stroke hero-title" data-text="拍面相">拍面相</span>
+        <div class="hero-sub">对准脸部 · 自动识别</div>
+      </div>
+
+      <div class="plaque hero-card">
+        <div class="hero-photo-frame">
+          <img src="../../refs/art/palm-photo.jpg" alt="拍手相" />
+        </div>
+        <span class="gold-text thin-stroke hero-title" data-text="拍手相">拍手相</span>
+        <div class="hero-sub">摊开手掌 · 自动识别</div>
+      </div>
+    </div>
+
+    <div class="privacy-hint">从相册选择</div>
+
+    <div class="section-div">
+      <div class="line"></div>
+      <span class="gold-text thin-stroke section-label" data-text="排盘工具">排盘工具</span>
+      <div class="line right"></div>
+    </div>
+
+    <div class="tools-grid">
+      <div class="plaque tool-card">
+        <span class="gold-text thin-stroke tool-title" data-text="八字">八字</span>
+        <div class="tool-sub">四柱排盘</div>
+      </div>
+      <div class="plaque tool-card">
+        <span class="gold-text thin-stroke tool-title" data-text="紫微">紫微</span>
+        <div class="tool-sub">紫微斗数</div>
+      </div>
+      <div class="plaque tool-card">
+        <span class="gold-text thin-stroke tool-title" data-text="周易">周易</span>
+        <div class="tool-sub">六爻起卦</div>
+      </div>
+      <div class="plaque tool-card">
+        <span class="gold-text thin-stroke tool-title" data-text="风水">风水</span>
+        <div class="tool-sub">罗盘坐向</div>
+      </div>
+      <div class="plaque tool-card">
+        <span class="gold-text thin-stroke tool-title" data-text="手相">手相</span>
+        <div class="tool-sub">掌纹解读</div>
+      </div>
+      <div class="plaque tool-card">
+        <span class="gold-text thin-stroke tool-title" data-text="面相">面相</span>
+        <div class="tool-sub">五官解读</div>
+      </div>
+      <div class="plaque tool-card">
+        <span class="gold-text thin-stroke tool-title" data-text="点痣">点痣</span>
+        <div class="tool-sub">痣相图解</div>
+      </div>
+      <div class="plaque tool-card span-2">
+        <span class="gold-text thin-stroke tool-title" data-text="观相记录">观相记录</span>
+        <div class="tool-sub">本机历史</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+mountYixiuChrome({ activeId: 'guanxiang', cornerSize: 'small' });
+window.__PAGE_READY__ = true;
+</script>
+</body>
+</html>

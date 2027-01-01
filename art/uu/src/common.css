@@ -1,0 +1,214 @@
+/* 一休算命 · 共用设计系统 (466×678pt 竖屏, 3x 导出 1398×2034px) */
+@font-face {
+  font-family: 'NotoSerifSC';
+  src: url('../../fonts/NotoSerifSC-Variable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'ZCOOLXiaoWei';
+  src: url('../../fonts/ZCOOLXiaoWei-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'LiuJianMaoCao';
+  src: url('../../fonts/LiuJianMaoCao-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+html, body {
+  width: 466px;
+  height: 678px;
+  overflow: hidden;
+  background: #1B110B;
+  font-family: 'NotoSerifSC', serif;
+  user-select: none;
+}
+
+.screen {
+  position: relative;
+  width: 466px;
+  height: 678px;
+  overflow: hidden;
+  background-color: #2A1C13;
+  background-image:
+    /* Top-center warm overhead spotlight */
+    radial-gradient(ellipse 66% 36% at 46% 0%, rgba(226, 174, 108, 0.25) 0%, rgba(160, 110, 58, 0.09) 46%, rgba(0, 0, 0, 0) 76%),
+    /* Subtle dark vignette */
+    radial-gradient(ellipse 92% 88% at 48% 48%, rgba(30, 18, 10, 0.22) 45%, rgba(12, 7, 3, 0.62) 100%),
+    /* Softening warm walnut glaze so grain is refined & silky like reference */
+    linear-gradient(180deg, rgba(44, 28, 17, 0.42) 0%, rgba(32, 20, 12, 0.36) 50%, rgba(22, 13, 8, 0.48) 100%),
+    /* Vertical walnut wood texture */
+    url('../../textures/tinted/walnut-dark-vertical.jpg');
+  background-size: 100% 100%, 100% 100%, 100% 100%, 260px auto;
+  background-position: center;
+}
+
+.screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(241, 215, 154, 0.08), inset 0 -12px 28px rgba(0, 0, 0, 0.42);
+  z-index: 2;
+}
+
+/* Four bronze corner ornaments */
+.corner-orn {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.72));
+  opacity: 0.94;
+}
+.corner-orn.small {
+  width: 32px;
+  height: 32px;
+  opacity: 0.52;
+}
+.corner-orn.tl { top: 8px; left: 8px; }
+.corner-orn.tr { top: 8px; right: 86px; transform: scaleX(-1); }
+.corner-orn.bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+.corner-orn.br { bottom: 8px; right: 86px; transform: scale(-1, -1); }
+
+/* Top-right status time + WiFi (matches reference mockups) */
+.status-bar-right {
+  position: absolute;
+  top: 15px;
+  left: 386px;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  z-index: 20;
+}
+.status-time {
+  font-family: 'NotoSerifSC', serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #E5C47A;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dual-layer embossed gold text: ::before = crisp dark outline + shadow; ::after = vertical gold gradient fill */
+.gold-text {
+  position: relative;
+  display: inline-block;
+  font-weight: 700;
+  color: transparent;
+  z-index: 1;
+}
+.gold-text::before {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  color: #1A120C;
+  -webkit-text-stroke: 2.6px #1A120C;
+  text-shadow: 0 2.5px 4px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+.gold-text::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  background: linear-gradient(180deg, #FAF0C8 0%, #F1D79A 28%, #D4AE60 72%, #A67E3B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  pointer-events: none;
+}
+.gold-text.thin-stroke::before {
+  -webkit-text-stroke: 1.8px #1A120C;
+}
+
+/* Right navigation column: 4 circular bronze medallions */
+.nav-rail {
+  position: absolute;
+  right: 16px;
+  top: 155px;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  z-index: 20;
+}
+.nav-item {
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.medallion-wrap {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.68));
+}
+.nav-label {
+  font-family: 'NotoSerifSC', serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  color: #F3DCA0;
+  text-shadow:
+    -1px -1px 0 #1A120C,
+     1px -1px 0 #1A120C,
+    -1px  1px 0 #1A120C,
+     1px  1px 0 #1A120C,
+     0    2px 3px rgba(0, 0, 0, 0.8);
+}
+.nav-label.long {
+  font-size: 12.5px;
+}
+.nav-item.active .nav-label {
+  color: #F06E50;
+}
+
+/* 3D beveled dark bronze plaque card (used on Guanxiang & Zhishiku) */
+.plaque {
+  position: relative;
+  border-radius: 11px;
+  background:
+    linear-gradient(155deg, rgba(241, 215, 154, 0.09) 0%, rgba(0, 0, 0, 0) 42%),
+    linear-gradient(180deg, rgba(74, 54, 30, 0.92) 0%, rgba(44, 31, 17, 0.94) 100%);
+  border: 1.5px solid #BA9250;
+  box-shadow:
+    0 7px 14px rgba(0, 0, 0, 0.58),
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(245, 224, 166, 0.35),
+    inset 0 -1px 0 rgba(20, 12, 6, 0.7);
+}
+.plaque::after {
+  content: '';
+  position: absolute;
+  inset: 3.5px;
+  border-radius: 8px;
+  border: 1px solid rgba(154, 120, 66, 0.52);
+  pointer-events: none;
+}

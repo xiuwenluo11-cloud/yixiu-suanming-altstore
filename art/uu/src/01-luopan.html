@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=466, initial-scale=1.0" />
+<title>一休算命 · 罗盘</title>
+<link rel="stylesheet" href="common.css" />
+<style>
+  .compass-stage {
+    position: absolute;
+    left: 2px;
+    top: 102px;
+    width: 378px;
+    height: 378px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #compass-canvas {
+    width: 378px;
+    height: 378px;
+    display: block;
+    filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.82));
+  }
+  .result-banner {
+    position: absolute;
+    left: 14px;
+    width: 356px;
+    top: 544px;
+    text-align: center;
+    z-index: 15;
+  }
+  .result-text {
+    font-family: 'NotoSerifSC', serif;
+    font-size: 28px;
+    line-height: 36px;
+    letter-spacing: 2.2px;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="compass-stage">
+    <canvas id="compass-canvas"></canvas>
+  </div>
+
+  <div class="result-banner">
+    <span class="gold-text result-text" data-text="坐子向午 · 180.0°">坐子向午 · 180.0°</span>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script type="module">
+import * as THREE from './node_modules/three/build/three.module.js';
+
+mountYixiuChrome({ activeId: 'luopan', cornerSize: 'normal' });
+
+// Authentic Fengshui Luopan data (clockwise from 0° = North / Top)
+// 24 Mountains (二十四山): 子 at 0° (North/top), 卯 at 90° (East/right), 午 at 180° (South/bottom), 酉 at 270° (West/left)
+const MOUNTAINS_24 = [
+  '子','癸','丑','艮','寅','甲',
+  '卯','乙','辰','巽','巳','丙',
+  '午','丁','未','坤','申','庚',
+  '酉','辛','戌','乾','亥','壬'
+];
+const CARDINAL_4 = new Set(['子', '午', '卯', '酉']);
+
+// 24 Solar Terms (二十四节气): 冬至 at 0° (子), 春分 at 90° (卯), 夏至 at 180° (午), 秋分 at 270° (酉)
+const SOLAR_24 = [
+  '冬至','小寒','大寒','立春','雨水','惊蛰',
+  '春分','清明','谷雨','立夏','小满','芒种',
+  '夏至','小暑','大暑','立秋','处暑','白露',
+  '秋分','寒露','霜降','立冬','小雪','大雪'
+];
+
+// Later Heaven Bagua (后天八卦) clockwise from North (0°)
+const BAGUA_HOUTIAN = [
+  { name: '坎', bars: [0, 1, 0] }, // 0° N
+  { name: '艮', bars: [0, 0, 1] }, // 45° NE
+  { name: '震', bars: [1, 0, 0] }, // 90° E
+  { name: '巽', bars: [0, 1, 1] }, // 135° SE
+  { name: '离', bars: [1, 0, 1] }, // 180° S
+  { name: '坤', bars: [0, 0, 0] }, // 225° SW
+  { name: '兑', bars: [1, 1, 0] }, // 270° W
+  { name: '乾', bars: [1, 1, 1] }, // 315° NW
+];
+
+// Authentic Earlier Heaven Bagua (先天八卦) aligned with N=坤, E=离, S=乾, W=坎
+const BAGUA_XIANTIAN_TRUE = [
+  { name: '坤', bars: [0, 0, 0] }, // 0° N
+  { name: '震', bars: [1, 0, 0] }, // 45° NE
+  { name: '离', bars: [1, 0, 1] }, // 90° E
+  { name: '兑', bars: [1, 1, 0] }, // 135° SE
+  { name: '乾', bars: [1, 1, 1] }, // 180° S
+  { name: '巽', bars: [0, 1, 1] }, // 225° SW
+  { name: '坎', bars: [0, 1, 0] }, // 270° W
+  { name: '艮', bars: [0, 0, 1] }, // 315° NW
+];
+
+function loadImg(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+function drawTrigram(ctx, cx, cy, r, angleRad, bars, barW, barH, gap, color, bumpCtx, metalCtx, roughCtx) {
+  const drawOn = (c, fill, stroke, lw, shadow) => {
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(angleRad);
+    if (shadow) {
+      c.shadowColor = 'rgba(0,0,0,0.88)';
+      c.shadowBlur = 7;
+      c.shadowOffsetX = 2;
+      c.shadowOffsetY = 3;
+    }
+    for (let i = 0; i < 3; i++) {
+      const y = -(r - (1 - i) * (barH + gap));
+      c.fillStyle = fill;
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; }
+      if (bars[i] === 1) {
+        c.beginPath();
+        c.roundRect(-barW / 2, y - barH / 2, barW, barH, 3);
+        c.fill();
+        if (stroke) c.stroke();
+      } else {
+        const seg = (barW - gap * 1.55) / 2;
+        c.beginPath();
+        c.roundRect(-barW / 2, y - barH / 2, seg, barH, 3);
+        c.roundRect(barW / 2 - seg, y - barH / 2, seg, barH, 3);
+        c.fill();
+        if (stroke) c.stroke();
+      }
+    }
+    c.restore();
+  };
+  drawOn(ctx, color, '#140E08', 3.5, true);
+  if (bumpCtx) drawOn(bumpCtx, '#FAFAFA', '#262626', 3, false);
+  if (metalCtx) drawOn(metalCtx, '#989898', null, 0, false);
+  if (roughCtx) drawOn(roughCtx, '#666666', null, 0, false);
+}
+
+async function buildCompass() {
+  await document.fonts.ready;
+
+  const [patinaImg, metalNormImg, metalRoughImg] = await Promise.all([
+    loadImg('../../textures/tinted/patina-verdigris.jpg'),
+    loadImg('../../textures/cc0/Metal032/Metal032_1K-JPG_NormalGL.jpg'),
+    loadImg('../../textures/cc0/Metal032/Metal032_1K-JPG_Roughness.jpg'),
+  ]);
+
+  const SZ = 2048;
+  const cx = SZ / 2, cy = SZ / 2, R = SZ * 0.49;
+
+  const diffC = document.createElement('canvas'); diffC.width = SZ; diffC.height = SZ;
+  const dCtx = diffC.getContext('2d');
+
+  const bumpC = document.createElement('canvas'); bumpC.width = SZ; bumpC.height = SZ;
+  const bCtx = bumpC.getContext('2d');
+
+  const roughC = document.createElement('canvas'); roughC.width = SZ; roughC.height = SZ;
+  const rCtx = roughC.getContext('2d');
+
+  const metalC = document.createElement('canvas'); metalC.width = SZ; metalC.height = SZ;
+  const mCtx = metalC.getContext('2d');
+
+  // Authentic muted antique slate-verdigris patina (matching compass-reference-user.jpg!)
+  dCtx.filter = 'saturate(0.45) brightness(0.88)';
+  dCtx.drawImage(patinaImg, 0, 0, SZ, SZ);
+  dCtx.filter = 'none';
+  dCtx.fillStyle = 'rgba(28, 36, 33, 0.50)';
+  dCtx.fillRect(0, 0, SZ, SZ);
+
+  // Subtle dark recessed grooves near each divider ring
+  const ringRadii = [0.975, 0.858, 0.728, 0.578, 0.440, 0.285];
+  for (const rr of ringRadii) {
+    const g = dCtx.createRadialGradient(cx, cy, R * (rr - 0.026), cx, cy, R * (rr + 0.026));
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.5, 'rgba(8, 10, 9, 0.65)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    dCtx.fillStyle = g;
+    dCtx.beginPath();
+    dCtx.arc(cx, cy, R * (rr + 0.028), 0, Math.PI * 2);
+    dCtx.fill();
+  }
+
+  // Base maps for patina background
+  bCtx.fillStyle = '#363636'; bCtx.fillRect(0, 0, SZ, SZ);
+  rCtx.fillStyle = '#C4C4C4'; rCtx.fillRect(0, 0, SZ, SZ);
+  mCtx.fillStyle = '#303030'; mCtx.fillRect(0, 0, SZ, SZ);
+
+  function paintRadialText(text, radiusFrac, angleDeg, fontSize, fontFamily, isRed = false, weight = 700) {
+    const rad = angleDeg * Math.PI / 180;
+    const r = R * radiusFrac;
+
+    const draw = (c, fill, stroke, lw, shadow) => {
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(rad);
+      c.font = `${weight} ${fontSize}px "${fontFamily}", serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      if (shadow) {
+        c.shadowColor = 'rgba(0,0,0,0.9)';
+        c.shadowBlur = 7;
+        c.shadowOffsetX = 2;
+        c.shadowOffsetY = 3;
+      }
+      if (stroke) {
+        c.strokeStyle = stroke;
+        c.lineWidth = lw;
+        c.lineJoin = 'round';
+        c.strokeText(text, 0, -r);
+      }
+      c.fillStyle = fill;
+      c.fillText(text, 0, -r);
+      c.restore();
+    };
+
+    const fillCol = isRed ? '#C83B2B' : '#EDD088';
+    draw(dCtx, fillCol, '#120C06', Math.max(4.5, fontSize * 0.12), true);
+    draw(bCtx, '#FAFAFA', '#1E1E1E', Math.max(3, fontSize * 0.08), false);
+    draw(rCtx, isRed ? '#707070' : '#585858', null, 0, false);
+    draw(mCtx, isRed ? '#282828' : '#8A8A8A', null, 0, false);
+  }
+
+  // --- Ring 5 (Outer): 0°–360° degree ticks & numerals ---
+  for (let deg = 0; deg < 360; deg++) {
+    const rad = deg * Math.PI / 180;
+    const isMajor = deg % 10 === 0;
+    const isMed = deg % 5 === 0;
+    const r0 = R * 0.870;
+    const r1 = R * (isMajor ? 0.916 : isMed ? 0.902 : 0.890);
+    const lw = isMajor ? 4.2 : isMed ? 2.6 : 1.5;
+
+    const strokeTick = (c, col) => {
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(rad);
+      c.strokeStyle = col;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.moveTo(0, -r0);
+      c.lineTo(0, -r1);
+      c.stroke();
+      c.restore();
+    };
+    strokeTick(dCtx, isMajor ? '#ECD088' : '#C2A058');
+    strokeTick(bCtx, isMajor ? '#E2E2E2' : '#A0A0A0');
+    strokeTick(mCtx, '#989898');
+    strokeTick(rCtx, '#5A5A5A');
+
+    if (deg % 15 === 0) {
+      paintRadialText(String(deg), 0.940, deg, 31, 'NotoSerifSC', false, 700);
+    }
+  }
+
+  function drawSpokes(rIn, rOut, count, offsetDeg = 0) {
+    for (let i = 0; i < count; i++) {
+      const rad = ((i * 360 / count) + offsetDeg) * Math.PI / 180;
+      const drawLine = (c, col, lw) => {
+        c.save();
+        c.translate(cx, cy);
+        c.rotate(rad);
+        c.strokeStyle = col;
+        c.lineWidth = lw;
+        c.beginPath();
+        c.moveTo(0, -R * rIn);
+        c.lineTo(0, -R * rOut);
+        c.stroke();
+        c.restore();
+      };
+      drawLine(dCtx, 'rgba(210, 174, 100, 0.50)', 2.4);
+      drawLine(bCtx, '#9E9E9E', 2.4);
+      drawLine(mCtx, '#808080', 2.4);
+    }
+  }
+  drawSpokes(0.735, 0.850, 24, 7.5);
+  drawSpokes(0.585, 0.720, 24, 7.5);
+  drawSpokes(0.445, 0.570, 8, 22.5);
+
+  // --- Ring 4: 二十四节气 ---
+  for (let i = 0; i < 24; i++) {
+    const deg = i * 15;
+    paintRadialText(SOLAR_24[i], 0.793, deg, 36, 'NotoSerifSC', i % 6 === 0, 700);
+  }
+
+  // --- Ring 3: 二十四山 (子午卯酉 in vermilion) ---
+  for (let i = 0; i < 24; i++) {
+    const deg = i * 15;
+    const ch = MOUNTAINS_24[i];
+    paintRadialText(ch, 0.652, deg, 60, 'NotoSerifSC', CARDINAL_4.has(ch), 800);
+  }
+
+  // --- Ring 2: 后天八卦卦名 + 先天八卦卦符 ---
+  for (let i = 0; i < 8; i++) {
+    const deg = i * 45;
+    const rad = deg * Math.PI / 180;
+    paintRadialText(BAGUA_HOUTIAN[i].name, 0.478, deg, 45, 'NotoSerifSC', false, 700);
+    drawTrigram(dCtx, cx, cy, R * 0.542, rad, BAGUA_XIANTIAN_TRUE[i].bars, 80, 9.5, 6.5, '#EDD088', bCtx, mCtx, rCtx);
+  }
+
+  // --- Ring 1 (Innermost around 天池): 后天八卦大卦符 ---
+  for (let i = 0; i < 8; i++) {
+    const rad = (i * 45) * Math.PI / 180;
+    drawTrigram(dCtx, cx, cy, R * 0.362, rad, BAGUA_HOUTIAN[i].bars, 114, 16, 11, '#F0D48C', bCtx, mCtx, rCtx);
+  }
+
+  // --- Center 天池 floor ---
+  const poolGrad = dCtx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.27);
+  poolGrad.addColorStop(0, '#1D2925');
+  poolGrad.addColorStop(0.75, '#151E1B');
+  poolGrad.addColorStop(1, '#090E0C');
+  dCtx.fillStyle = poolGrad;
+  dCtx.beginPath();
+  dCtx.arc(cx, cy, R * 0.27, 0, Math.PI * 2);
+  dCtx.fill();
+
+  dCtx.strokeStyle = 'rgba(215, 178, 102, 0.32)';
+  dCtx.lineWidth = 2;
+  dCtx.beginPath();
+  dCtx.moveTo(cx, cy - R * 0.23); dCtx.lineTo(cx, cy + R * 0.23);
+  dCtx.moveTo(cx - R * 0.23, cy); dCtx.lineTo(cx + R * 0.23, cy);
+  dCtx.stroke();
+
+  // Three.js WebGL setup
+  const canvas = document.getElementById('compass-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(3);
+  renderer.setSize(378, 378, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.24;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+  camera.position.set(0, 0, 4.65);
+  camera.lookAt(0, 0, 0);
+
+  // Warm studio PMREM environment for realistic antique gold specular
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x231910);
+  const mkPanel = (color, pos, scale) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(scale[0], scale[1]),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+    );
+    m.position.set(...pos);
+    m.lookAt(0, 0, 0);
+    envScene.add(m);
+  };
+  mkPanel(0xfff4d6, [-4.2, 4.5, 4.5], [7, 7]);
+  mkPanel(0xebd092, [4.2, 3.8, 3.5], [4, 6]);
+  mkPanel(0x7c745e, [3.5, -4.5, 3.0], [6, 6]);
+  mkPanel(0xffecc0, [0, 5.5, 2.5], [8, 3]);
+  const envRT = pmrem.fromScene(envScene, 0.04);
+  scene.environment = envRT.texture;
+  pmrem.dispose();
+
+  const keyLight = new THREE.DirectionalLight(0xffeac2, 2.6);
+  keyLight.position.set(-3.2, 3.6, 4.5);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0xdcb46c, 1.15);
+  rimLight.position.set(3.4, -2.8, 2.8);
+  scene.add(rimLight);
+
+  const hemi = new THREE.HemisphereLight(0xf6dfb0, 0x241a10, 0.85);
+  scene.add(hemi);
+
+  const diffTex = new THREE.CanvasTexture(diffC);
+  diffTex.colorSpace = THREE.SRGBColorSpace;
+  diffTex.anisotropy = 8;
+
+  const bumpTex = new THREE.CanvasTexture(bumpC);
+  const roughTex = new THREE.CanvasTexture(roughC);
+  const metalTex = new THREE.CanvasTexture(metalC);
+
+  const cc0Normal = new THREE.Texture(metalNormImg);
+  cc0Normal.wrapS = cc0Normal.wrapT = THREE.RepeatWrapping;
+  cc0Normal.repeat.set(4, 4);
+  cc0Normal.needsUpdate = true;
+
+  const cc0Rough = new THREE.Texture(metalRoughImg);
+  cc0Rough.wrapS = cc0Rough.wrapT = THREE.RepeatWrapping;
+  cc0Rough.repeat.set(4, 4);
+  cc0Rough.needsUpdate = true;
+
+  const compassGroup = new THREE.Group();
+  scene.add(compassGroup);
+
+  const discMat = new THREE.MeshStandardMaterial({
+    map: diffTex,
+    bumpMap: bumpTex,
+    bumpScale: 0.020,
+    roughnessMap: roughTex,
+    metalnessMap: metalTex,
+    roughness: 0.78,
+    metalness: 0.72,
+    envMapIntensity: 1.1,
+  });
+  const faceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.995, 128), discMat);
+  faceMesh.position.z = 0.002;
+  faceMesh.receiveShadow = true;
+  compassGroup.add(faceMesh);
+
+  const bronzeMat = new THREE.MeshPhysicalMaterial({
+    color: 0xc9a35b,
+    metalness: 0.86,
+    roughness: 0.30,
+    normalMap: cc0Normal,
+    normalScale: new THREE.Vector2(0.16, 0.16),
+    roughnessMap: cc0Rough,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.25,
+    envMapIntensity: 1.25,
+  });
+  const brightGoldMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdec07a,
+    metalness: 0.88,
+    roughness: 0.24,
+    normalMap: cc0Normal,
+    normalScale: new THREE.Vector2(0.12, 0.12),
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.2,
+    envMapIntensity: 1.32,
+  });
+
+  const discGeo = new THREE.CylinderGeometry(1.0, 1.02, 0.09, 128);
+  discGeo.rotateX(Math.PI / 2);
+  const backBody = new THREE.Mesh(discGeo, bronzeMat);
+  backBody.position.z = -0.048;
+  compassGroup.add(backBody);
+
+  const ringsSpec = [
+    { r: 0.995, tube: 0.025, z: 0.016, mat: brightGoldMat },
+    { r: 0.968, tube: 0.011, z: 0.012, mat: bronzeMat },
+    { r: 0.858, tube: 0.012, z: 0.014, mat: brightGoldMat },
+    { r: 0.728, tube: 0.012, z: 0.014, mat: brightGoldMat },
+    { r: 0.578, tube: 0.012, z: 0.014, mat: brightGoldMat },
+    { r: 0.440, tube: 0.012, z: 0.014, mat: brightGoldMat },
+    { r: 0.286, tube: 0.024, z: 0.024, mat: brightGoldMat },
+    { r: 0.260, tube: 0.012, z: 0.018, mat: bronzeMat },
+  ];
+  for (const rs of ringsSpec) {
+    const t = new THREE.Mesh(new THREE.TorusGeometry(rs.r, rs.tube, 28, 128), rs.mat);
+    t.position.z = rs.z;
+    t.castShadow = true;
+    t.receiveShadow = true;
+    compassGroup.add(t);
+  }
+
+  // 3D Faceted Vermilion Diamond Needle (bright cinnabar south tip pointing DOWN to 午 180°)
+  function makeNeedleHalf(signY, colorHex) {
+    const geo = new THREE.BufferGeometry();
+    const w = 0.050, len = 0.168, h = 0.028;
+    const verts = new Float32Array([
+      0, 0, h,   -w, 0, 0,   0, signY * len, 0,
+      0, 0, h,    0, signY * len, 0,   w, 0, 0,
+    ]);
+    geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: colorHex,
+      metalness: 0.30,
+      roughness: 0.25,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.12,
+      side: THREE.DoubleSide,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.z = 0.028;
+    m.castShadow = true;
+    return m;
+  }
+  compassGroup.add(makeNeedleHalf(-1, 0xc92d20));
+  compassGroup.add(makeNeedleHalf(1, 0x7d1d16));
+
+  const rimPts = [
+    new THREE.Vector3(0, 0.170, 0.029),
+    new THREE.Vector3(0.052, 0, 0.029),
+    new THREE.Vector3(0, -0.170, 0.029),
+    new THREE.Vector3(-0.052, 0, 0.029),
+    new THREE.Vector3(0, 0.170, 0.029),
+  ];
+  compassGroup.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(rimPts),
+    new THREE.LineBasicMaterial({ color: 0xebd088 })
+  ));
+
+  const bossBase = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.022, 32), brightGoldMat);
+  bossBase.rotation.x = Math.PI / 2;
+  bossBase.position.z = 0.048;
+  compassGroup.add(bossBase);
+
+  const bossCap = new THREE.Mesh(new THREE.SphereGeometry(0.022, 24, 16), brightGoldMat);
+  bossCap.position.z = 0.056;
+  compassGroup.add(bossCap);
+
+  // Domed Glass Lens
+  const domeGeo = new THREE.SphereGeometry(0.258, 64, 32, 0, Math.PI * 2, 0, Math.PI * 0.44);
+  domeGeo.rotateX(Math.PI / 2);
+  const dome = new THREE.Mesh(domeGeo, new THREE.MeshPhysicalMaterial({
+    color: 0xdcf0ea,
+    transparent: true,
+    opacity: 0.18,
+    roughness: 0.04,
+    metalness: 0.05,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    depthWrite: false,
+  }));
+  dome.position.z = 0.008;
+  compassGroup.add(dome);
+
+  // Crisp top-left curved glass highlight
+  const specC = document.createElement('canvas'); specC.width = 512; specC.height = 512;
+  const sCtx = specC.getContext('2d');
+  const sg = sCtx.createRadialGradient(185, 155, 8, 210, 180, 165);
+  sg.addColorStop(0, 'rgba(255, 252, 242, 0.72)');
+  sg.addColorStop(0.30, 'rgba(255, 248, 232, 0.22)');
+  sg.addColorStop(0.7, 'rgba(255, 255, 255, 0)');
+  sCtx.fillStyle = sg;
+  sCtx.beginPath();
+  sCtx.ellipse(195, 165, 118, 48, -0.58, 0, Math.PI * 2);
+  sCtx.fill();
+  const cg = sCtx.createRadialGradient(345, 355, 15, 315, 325, 155);
+  cg.addColorStop(0, 'rgba(170, 218, 205, 0.34)');
+  cg.addColorStop(0.6, 'rgba(150, 205, 192, 0.08)');
+  cg.addColorStop(1, 'rgba(0,0,0,0)');
+  sCtx.fillStyle = cg;
+  sCtx.beginPath();
+  sCtx.arc(256, 256, 236, 0, Math.PI * 2);
+  sCtx.fill();
+
+  const specMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.254, 64),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(specC), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  specMesh.position.z = 0.12;
+  compassGroup.add(specMesh);
+
+  renderer.render(scene, camera);
+  window.__PAGE_READY__ = true;
+}
+
+buildCompass().catch(err => {
+  console.error(err);
+  window.__PAGE_ERROR__ = String(err);
+  window.__PAGE_READY__ = true;
+});
+</script>
+</body>
+</html>

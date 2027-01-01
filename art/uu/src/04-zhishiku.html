@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=466, initial-scale=1.0" />
+<title>一休算命 · 知识库</title>
+<link rel="stylesheet" href="common.css" />
+<style>
+  .main-col {
+    position: absolute;
+    left: 20px;
+    width: 346px;
+    top: 24px;
+    z-index: 12;
+  }
+  .page-header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .page-title {
+    font-size: 22px;
+    line-height: 29px;
+    letter-spacing: 2.5px;
+  }
+  .page-sub {
+    margin-top: 4px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #D6BC88;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    letter-spacing: 1px;
+  }
+
+  .zk-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+  .zk-card {
+    height: 108px;
+    padding: 9px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .zk-art-frame {
+    flex: 0 0 90px;
+    width: 90px;
+    height: 90px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1.3px solid #C49E58;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    background: #1B120B;
+  }
+  .zk-art-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: brightness(1.10) contrast(1.03);
+  }
+  .zk-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-width: 0;
+  }
+  .zk-title {
+    font-size: 20px;
+    line-height: 24px;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .zk-sub {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 500;
+    color: #D6BC88;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.82);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="main-col">
+    <div class="page-header">
+      <span class="gold-text page-title" data-text="知识库">知识库</span>
+      <div class="page-sub">命理八门 · 由浅入深</div>
+    </div>
+
+    <div class="zk-grid" id="zk-grid"></div>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+mountYixiuChrome({ activeId: 'zhishiku', cornerSize: 'small' });
+
+const items = [
+  { title: '风水', s1: '罗盘 · 坐向', s2: '宅运', img: 'zk-fengshui.jpg' },
+  { title: '周易', s1: '六十四卦', s2: '爻辞', img: 'zk-zhouyi.jpg' },
+  { title: '紫微', s1: '十四主星', s2: '十二宫', img: 'zk-ziwei.jpg' },
+  { title: '八字', s1: '四柱 · 五行', s2: '十神', img: 'zk-bazi.jpg' },
+  { title: '手相', s1: '三大主线', s2: '掌丘', img: 'zk-shouxiang.jpg' },
+  { title: '面相', s1: '三停五眼', s2: '十二宫', img: 'zk-mianxiang.jpg' },
+  { title: '痣相', s1: '痣位', s2: '吉凶', img: 'zk-zhixiang.jpg' },
+  { title: '灵签', s1: '观音灵签', s2: '一百签', img: 'zk-lingqian.jpg' },
+];
+
+document.getElementById('zk-grid').innerHTML = items.map(it => `
+  <div class="plaque zk-card">
+    <div class="zk-art-frame">
+      <img src="../../refs/art/${it.img}" alt="${it.title}" />
+    </div>
+    <div class="zk-info">
+      <span class="gold-text thin-stroke zk-title" data-text="${it.title}">${it.title}</span>
+      <div class="zk-sub">${it.s1}</div>
+      <div class="zk-sub">${it.s2}</div>
+    </div>
+  </div>
+`).join('');
+
+window.__PAGE_READY__ = true;
+</script>
+</body>
+</html>

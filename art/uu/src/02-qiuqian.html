@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=466, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>一休算命 · 求签</title>
+<link rel="stylesheet" href="common.css" />
+<style>
+  .header {
+    position: absolute;
+    left: 20px;
+    width: 346px;
+    top: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    z-index: 15;
+  }
+  .header-rule {
+    width: 40px;
+    height: 1.2px;
+    background: linear-gradient(90deg, rgba(226, 191, 114, 0.15), rgba(226, 191, 114, 0.92));
+  }
+  .header-rule.right {
+    background: linear-gradient(90deg, rgba(226, 191, 114, 0.92), rgba(226, 191, 114, 0.15));
+  }
+  .page-title {
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: 3px;
+  }
+  .jar-stage {
+    position: absolute;
+    left: 8px;
+    top: 66px;
+    width: 370px;
+    height: 472px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  .hint-wrap {
+    position: absolute;
+    left: 20px;
+    width: 346px;
+    top: 550px;
+    text-align: center;
+    z-index: 15;
+  }
+  .hint-main {
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: rgba(232, 202, 146, 0.78);
+    text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.75);
+  }
+  .hint-sub {
+    margin-top: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    color: rgba(204, 178, 132, 0.54);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="header">
+    <div class="header-rule"></div>
+    <span class="gold-text page-title" data-text="求签">求签</span>
+    <div class="header-rule right"></div>
+  </div>
+
+  <div class="jar-stage" id="jar-stage"></div>
+
+  <div class="hint-wrap">
+    <div class="hint-main">摇一摇 · 抽一支</div>
+    <div class="hint-sub">或轻点签筒</div>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+mountYixiuChrome({ activeId: 'qiuqian', cornerSize: 'small' });
+
+(function renderFortuneJar() {
+  const nums = ['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四'];
+  const sticks = [];
+  for (let i = 0; i < 14; i++) {
+    const t = (i / 13) * 2 - 1;
+    const angle = t * 32.5;
+    const isBack = (i % 2 === 1 && i !== 7) || i === 0 || i === 13;
+    const len = 202 - Math.abs(t) * 25 - (isBack ? 9 : 0);
+    const pivotX = 185 + t * 52;
+    const pivotY = 232 + (isBack ? -3 : 4);
+    sticks.push({ i, num: nums[i], angle, len, pivotX, pivotY, isBack });
+  }
+  const ordered = [...sticks.filter(s => s.isBack), ...sticks.filter(s => !s.isBack)];
+
+  function stickSvg(s) {
+    const w = 22.5, hw = w / 2, topY = -s.len;
+    const fillId = s.isBack ? 'bambooBack' : 'bambooFront';
+    const fontSize = s.num.length > 1 ? 10 : 12;
+    const chars = s.num.split('');
+    const numMarkup = chars.length === 1
+      ? `<text x="0" y="${topY + 46}" text-anchor="middle" font-family="NotoSerifSC, serif" font-size="${fontSize}" font-weight="800" fill="#9E251A">${chars[0]}</text>`
+      : `<text x="0" y="${topY + 42}" text-anchor="middle" font-family="NotoSerifSC, serif" font-size="${fontSize}" font-weight="800" fill="#9E251A">${chars[0]}</text>
+         <text x="0" y="${topY + 54}" text-anchor="middle" font-family="NotoSerifSC, serif" font-size="${fontSize}" font-weight="800" fill="#9E251A">${chars[1]}</text>`;
+
+    return `
+      <g transform="translate(${s.pivotX.toFixed(1)}, ${s.pivotY.toFixed(1)}) rotate(${s.angle.toFixed(1)})" filter="url(#stickShadow)">
+        <path d="M ${-hw} 18 L ${-hw + 1.2} ${topY + 24} L ${hw - 1.2} ${topY + 24} L ${hw} 18 Z"
+              fill="url(#${fillId})" stroke="#5D3E1C" stroke-width="0.9"/>
+        <line x1="${-hw + 4.5}" y1="${topY + 26}" x2="${-hw + 4}" y2="12" stroke="#FFF4D4" stroke-width="1.3" opacity="0.34"/>
+        <line x1="${hw - 3.8}" y1="${topY + 26}" x2="${hw - 3.4}" y2="12" stroke="#6E4A22" stroke-width="1" opacity="0.36"/>
+        <path d="M ${-hw + 0.5} ${topY + 26}
+                 C ${-hw - 3.8} ${topY + 19}, ${-hw - 2.8} ${topY + 9}, ${-5} ${topY + 6}
+                 C ${-2.5} ${topY + 1}, ${2.5} ${topY + 1}, ${5} ${topY + 6}
+                 C ${hw + 2.8} ${topY + 9}, ${hw + 3.8} ${topY + 19}, ${hw - 0.5} ${topY + 26} Z"
+              fill="url(#ruyiRed)" stroke="#550E08" stroke-width="1"/>
+        <path d="M ${-hw + 3.2} ${topY + 25}
+                 C ${-hw - 0.2} ${topY + 19}, ${-hw + 0.5} ${topY + 11.5}, ${-3.8} ${topY + 9.2}
+                 C ${-1.6} ${topY + 5.2}, ${1.6} ${topY + 5.2}, ${3.8} ${topY + 9.2}
+                 C ${hw - 0.5} ${topY + 11.5}, ${hw + 0.2} ${topY + 19}, ${hw - 3.2} ${topY + 25} Z"
+              fill="url(#ruyiGold)" stroke="#9A6C2E" stroke-width="0.7"/>
+        <path d="M -5 ${topY + 18} Q 0 ${topY + 10.5} 5 ${topY + 18}" fill="none" stroke="#B67E36" stroke-width="0.9" opacity="0.78"/>
+        <circle cx="0" cy="${topY + 13.8}" r="1.4" fill="#B67E36" opacity="0.82"/>
+        ${numMarkup}
+      </g>
+    `;
+  }
+
+  let fretPaths = '';
+  for (let i = 0; i < 11; i++) {
+    const x = 101 + i * 15.2, y = 397;
+    fretPaths += `<path d="M ${x} ${y+12} V ${y} H ${x+12} V ${y+9} H ${x+4} V ${y+4} H ${x+8}" fill="none" stroke="#2D1805" stroke-width="2"/>
+                  <path d="M ${x+0.8} ${y+11.2} V ${y+0.8} H ${x+11.2} V ${y+8.2} H ${x+4.8} V ${y+4.8} H ${x+8}" fill="none" stroke="#F8E2A3" stroke-width="0.9" opacity="0.8"/>`;
+  }
+
+  const backLotus = [118, 138, 158, 178, 198, 218, 238, 252].map(lx =>
+    `<path d="M ${lx-11} 389 Q ${lx-6} 370 ${lx} 364 Q ${lx+6} 370 ${lx+11} 389 Z" fill="#6E4415" stroke="#2A1605" stroke-width="1.1"/>`
+  ).join('');
+  const frontLotus = [125, 145, 165, 185, 205, 225, 245].map((lx, idx) => {
+    const sc = idx === 3 ? 1.26 : (idx === 2 || idx === 4) ? 1.06 : 0.88;
+    const pw = 13.5 * sc, ph = 27 * sc;
+    return `<path d="M ${lx-pw} 390 C ${lx-pw*0.95} ${390-ph*0.5}, ${lx-pw*0.35} ${390-ph*0.85}, ${lx} ${390-ph} C ${lx+pw*0.35} ${390-ph*0.85}, ${lx+pw*0.95} ${390-ph*0.5}, ${lx+pw} 390 Z"
+                   fill="url(#embossGold)" stroke="#2E1805" stroke-width="1.3"/>
+             <path d="M ${lx-pw*0.52} 389 C ${lx-pw*0.3} ${390-ph*0.48}, ${lx} ${390-ph*0.76}, ${lx} ${390-ph*0.82} C ${lx} ${390-ph*0.76}, ${lx+pw*0.3} ${390-ph*0.48}, ${lx+pw*0.52} 389"
+                   fill="none" stroke="#FFF2C4" stroke-width="1.1" opacity="0.78"/>`;
+  }).join('');
+
+  const jarPath = 'M 93 224 L 101 404 C 101 422 269 422 269 404 L 277 224 Z';
+
+  const svg = `
+    <svg width="370" height="472" viewBox="0 0 370 472">
+      <defs>
+        <radialGradient id="jarAura" cx="50%" cy="38%" r="44%">
+          <stop offset="0%" stop-color="#FFBE64" stop-opacity="0.22"/>
+          <stop offset="65%" stop-color="#D48E38" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+        </radialGradient>
+
+        <linearGradient id="jarBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#331D08"/>
+          <stop offset="14%" stop-color="#7B501B"/>
+          <stop offset="29%" stop-color="#D8A74E"/>
+          <stop offset="42%" stop-color="#F6DC96"/>
+          <stop offset="56%" stop-color="#BA8638"/>
+          <stop offset="76%" stop-color="#664015"/>
+          <stop offset="91%" stop-color="#381F09"/>
+          <stop offset="100%" stop-color="#5B3913"/>
+        </linearGradient>
+
+        <linearGradient id="jarCylShadow" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#000000" stop-opacity="0.62"/>
+          <stop offset="18%" stop-color="#000000" stop-opacity="0.16"/>
+          <stop offset="38%" stop-color="#FFFFFF" stop-opacity="0"/>
+          <stop offset="60%" stop-color="#000000" stop-opacity="0.08"/>
+          <stop offset="86%" stop-color="#000000" stop-opacity="0.52"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity="0.38"/>
+        </linearGradient>
+
+        <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#472A0D"/>
+          <stop offset="20%" stop-color="#C99642"/>
+          <stop offset="39%" stop-color="#FFF2C6"/>
+          <stop offset="58%" stop-color="#C08E3D"/>
+          <stop offset="84%" stop-color="#543310"/>
+          <stop offset="100%" stop-color="#7D531E"/>
+        </linearGradient>
+
+        <linearGradient id="embossGold" x1="15%" y1="8%" x2="85%" y2="92%">
+          <stop offset="0%" stop-color="#FFF0BC"/>
+          <stop offset="36%" stop-color="#D49E46"/>
+          <stop offset="74%" stop-color="#8A5B1F"/>
+          <stop offset="100%" stop-color="#492B0B"/>
+        </linearGradient>
+
+        <radialGradient id="medBg" cx="36%" cy="30%" r="66%">
+          <stop offset="0%" stop-color="#875820"/>
+          <stop offset="58%" stop-color="#4F300E"/>
+          <stop offset="100%" stop-color="#281505"/>
+        </radialGradient>
+
+        <linearGradient id="bambooFront" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#C49758"/>
+          <stop offset="28%" stop-color="#F4DBA4"/>
+          <stop offset="68%" stop-color="#DFB977"/>
+          <stop offset="100%" stop-color="#966C36"/>
+        </linearGradient>
+        <linearGradient id="bambooBack" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#9A723E"/>
+          <stop offset="32%" stop-color="#D4B074"/>
+          <stop offset="72%" stop-color="#B78F53"/>
+          <stop offset="100%" stop-color="#745226"/>
+        </linearGradient>
+        <linearGradient id="ruyiRed" x1="15%" y1="0%" x2="85%" y2="100%">
+          <stop offset="0%" stop-color="#DF4030"/>
+          <stop offset="55%" stop-color="#A82319"/>
+          <stop offset="100%" stop-color="#62100A"/>
+        </linearGradient>
+        <linearGradient id="ruyiGold" x1="15%" y1="0%" x2="85%" y2="100%">
+          <stop offset="0%" stop-color="#FFF2CC"/>
+          <stop offset="60%" stop-color="#E5C17A"/>
+          <stop offset="100%" stop-color="#B48542"/>
+        </linearGradient>
+
+        <filter id="castRelief" x="-12%" y="-12%" width="124%" height="124%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="2.0" result="blur"/>
+          <feSpecularLighting in="blur" surfaceScale="5.5" specularConstant="0.92" specularExponent="20" lighting-color="#FFF0C4" result="spec">
+            <feDistantLight azimuth="225" elevation="45"/>
+          </feSpecularLighting>
+          <feComposite in="spec" in2="SourceAlpha" operator="in" result="specClipped"/>
+          <feDropShadow dx="1.8" dy="3.4" stdDeviation="2.2" flood-color="#180A02" flood-opacity="0.86" result="drop"/>
+          <feMerge>
+            <feMergeNode in="drop"/>
+            <feMergeNode in="SourceGraphic"/>
+            <feMergeNode in="specClipped"/>
+          </feMerge>
+        </filter>
+
+        <filter id="stickShadow" x="-25%" y="-15%" width="150%" height="130%">
+          <feDropShadow dx="1.5" dy="3" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.58"/>
+        </filter>
+        <filter id="groundBlur" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="9"/>
+        </filter>
+
+        <clipPath id="sticksClip">
+          <rect x="0" y="0" width="370" height="236"/>
+        </clipPath>
+        <clipPath id="jarBodyClip">
+          <path d="${jarPath}"/>
+        </clipPath>
+      </defs>
+
+      <!-- Warm golden aura behind sticks -->
+      <ellipse cx="185" cy="175" rx="158" ry="132" fill="url(#jarAura)"/>
+
+      <!-- Soft ground contact shadow -->
+      <ellipse cx="185" cy="426" rx="112" ry="18" fill="#000000" opacity="0.78" filter="url(#groundBlur)"/>
+
+      <!-- Back rim of jar opening -->
+      <ellipse cx="185" cy="222" rx="94" ry="14" fill="#2A1708" stroke="#9A7032" stroke-width="1.5"/>
+
+      <!-- 14 Fanned Bamboo Sticks -->
+      <g clip-path="url(#sticksClip)">
+        ${ordered.map(stickSvg).join('')}
+      </g>
+
+      <!-- Jar Body -->
+      <path d="${jarPath}" fill="url(#jarBodyGrad)" stroke="#2F1A07" stroke-width="1.5"/>
+
+      <!-- Sculpted Relief Layer (strictly clipped to jarPath so ZERO edge artifacts!) -->
+      <g clip-path="url(#jarBodyClip)">
+        <path d="M 93.5 236 Q 185 249 276.5 236" fill="none" stroke="#2D1705" stroke-width="3.6"/>
+        <path d="M 93.5 239 Q 185 252 276.5 239" fill="none" stroke="#F8E2A5" stroke-width="1.8" opacity="0.88"/>
+        <path d="M 94 244 Q 185 257 276 244" fill="none" stroke="#3D2108" stroke-width="2"/>
+
+        <g filter="url(#castRelief)">
+          <!-- Upper shoulder auspicious clouds -->
+          <path d="M 94 258 C 104 249 120 250 126 258 C 134 251 150 254 152 263 C 146 271 130 269 122 274 C 110 278 96 270 94 258 Z"
+                fill="url(#embossGold)" stroke="#2F1906" stroke-width="1.2"/>
+          <path d="M 105 264 C 112 257 123 258 127 264 C 133 259 144 261 144 266" fill="none" stroke="#FFF2C4" stroke-width="1.3" opacity="0.78"/>
+
+          <path d="M 159 258 C 166 248 184 247 192 254 C 202 248 218 252 217 262 C 210 270 194 268 184 271 C 172 271 157 267 159 258 Z"
+                fill="url(#embossGold)" stroke="#2F1906" stroke-width="1.2"/>
+          <path d="M 168 261 C 176 254 196 254 208 261" fill="none" stroke="#FFF2C4" stroke-width="1.3" opacity="0.78"/>
+
+          <path d="M 222 259 C 230 250 248 250 256 258 C 266 253 276 260 273 270 C 264 276 246 273 236 275 C 224 276 216 267 222 259 Z"
+                fill="url(#embossGold)" stroke="#2F1906" stroke-width="1.2"/>
+
+          <!-- Left & right scrolling vine clouds -->
+          <path d="M 96 286 C 110 282 124 292 120 304 C 128 308 130 322 119 328 C 126 338 118 352 104 348 C 94 345 92 332 98 322 C 92 312 92 296 96 286 Z"
+                fill="url(#embossGold)" stroke="#2F1906" stroke-width="1.2"/>
+          <path d="M 103 296 C 112 296 115 306 108 312 C 118 316 118 330 107 336" fill="none" stroke="#FFF2C4" stroke-width="1.4" stroke-linecap="round" opacity="0.78"/>
+
+          <path d="M 274 286 C 260 282 246 292 250 304 C 242 308 240 322 251 328 C 244 338 252 352 266 348 C 276 345 278 332 272 322 C 278 312 278 296 274 286 Z"
+                fill="url(#embossGold)" stroke="#2F1906" stroke-width="1.2"/>
+          <path d="M 267 296 C 258 296 255 306 262 312 C 252 316 252 330 263 336" fill="none" stroke="#FFF2C4" stroke-width="1.4" stroke-linecap="round" opacity="0.78"/>
+
+          <!-- Lower flanking swirling clouds -->
+          <path d="M 100 356 C 112 346 132 348 139 359 C 148 358 154 368 144 376 C 132 381 110 380 102 372 C 96 367 96 360 100 356 Z"
+                fill="url(#embossGold)" stroke="#2F1906" stroke-width="1.2"/>
+          <path d="M 270 356 C 258 346 238 348 231 359 C 222 358 216 368 226 376 C 238 381 260 380 268 372 C 274 367 274 360 270 356 Z"
+                fill="url(#embossGold)" stroke="#2F1906" stroke-width="1.2"/>
+
+          <!-- Central Circular Cloud Medallion (祥云浮雕圆徽) -->
+          <circle cx="185" cy="316" r="46" fill="url(#embossGold)" stroke="#2C1604" stroke-width="2.2"/>
+          <circle cx="185" cy="316" r="40.5" fill="url(#medBg)" stroke="#F8E2A3" stroke-width="1.3"/>
+          <!-- Layered swirling 3D Ruyi Cloud -->
+          <path d="M 149 320
+                   C 147 307, 160 299, 170 303
+                   C 175 289, 196 286, 205 297
+                   C 218 295, 226 307, 220 319
+                   C 215 327, 202 327, 195 323
+                   C 188 333, 171 334, 164 327
+                   C 156 330, 149 327, 149 320 Z"
+                fill="url(#embossGold)" stroke="#2B1504" stroke-width="1.4"/>
+          <path d="M 159 317 C 162 308 172 307 177 313 C 181 301 198 300 205 309 C 211 307 215 313 211 319"
+                fill="none" stroke="#FFF4CC" stroke-width="1.8" stroke-linecap="round" opacity="0.88"/>
+          <path d="M 157 336 C 173 330 192 330 210 338 C 196 344 174 345 161 341 Z"
+                fill="url(#embossGold)" stroke="#2D1705" stroke-width="1.1"/>
+          <path d="M 167 345 C 180 342 195 343 206 349" fill="none" stroke="#F1D48A" stroke-width="1.6" stroke-linecap="round"/>
+
+          <!-- Double-layer Sculpted Lotus Petals -->
+          ${backLotus}
+          ${frontLotus}
+        </g>
+
+        <!-- Base Mouldings & Key-Fret Band -->
+        <path d="M 100 390 Q 185 402 270 390" fill="none" stroke="#2C1604" stroke-width="3.2"/>
+        <path d="M 100 392.5 Q 185 404.5 270 392.5" fill="none" stroke="#F8E2A3" stroke-width="1.6" opacity="0.88"/>
+        <g opacity="0.96">${fretPaths}</g>
+        <path d="M 101 410 Q 185 422 269 410" fill="none" stroke="#F4D88F" stroke-width="2" opacity="0.88"/>
+        <path d="M 101 413 Q 185 425 269 413" fill="none" stroke="#221104" stroke-width="3.2"/>
+
+        <!-- Cylindrical 3D shading wrap strictly on jarPath -->
+        <path d="${jarPath}" fill="url(#jarCylShadow)"/>
+      </g>
+
+      <!-- Front Flared Top Rim -->
+      <path d="M 88 220 C 88 232 282 232 282 220 L 279 230 C 279 243 91 243 91 230 Z"
+            fill="url(#rimGrad)" stroke="#2D1705" stroke-width="1.4"/>
+      <path d="M 90 222 C 90 233 280 233 280 222" fill="none" stroke="#FFF2C8" stroke-width="1.6" opacity="0.92"/>
+    </svg>
+  `;
+  document.getElementById('jar-stage').innerHTML = svg;
+  window.__PAGE_READY__ = true;
+})();
+</script>
+</body>
+</html>
